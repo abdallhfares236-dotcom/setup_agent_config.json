@@ -12,13 +12,13 @@ jobs:
   verify-gemini:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: سحب ملفات المستودع
         uses: actions/checkout@v4
 
-      - name: Install Gemini SDK
+      - name: تجهيز بايثون وتثبيت مكتبة Gemini
         run: pip install google-genai
 
-      - name: Run Gemini test
+      - name: تشغيل اختبار الاتصال وتوليد أول ملف
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
@@ -37,10 +37,11 @@ jobs:
               f.write(f'# تقرير التحقق من الاتصال\n**الوقت (UTC):** {datetime.utcnow()}\n\n{response.text}\n')
           "
 
-      - name: Push report
+      - name: حفظ تقرير الاختبار في المستودع
         run: |
           git config --local user.email "bot@mersah.ai"
           git config --local user.name "Mersah Setup Agent"
           git add CONNECTION_OK.md
           git commit -m "Test: Gemini API connection verified" || exit 0
           git push
+
