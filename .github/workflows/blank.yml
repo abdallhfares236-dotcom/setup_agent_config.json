@@ -1,36 +1,46 @@
-# This is a basic workflow to help you get started with Actions
+name: Test Gemini Connection
 
-name: CI
-
-# Controls when the workflow will run
 on:
-  # Triggers the workflow on push or pull request events but only for the "main" branch
+  workflow_dispatch:
   push:
     branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
 
-  # Allows you to run this workflow manually from the Actions tab
-  workflow_dispatch:
+permissions:
+  contents: write
 
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  # This workflow contains a single job called "build"
-  build:
-    # The type of runner that the job will run on
+  verify-gemini:
     runs-on: ubuntu-latest
-
-    # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
-      - uses: actions/checkout@v4
+      - name: سحب ملفات المستودع
+        uses: actions/checkout@v4
 
-      # Runs a single command using the runners shell
-      - name: Run a one-line script
-        run: echo Hello, world!
+      - name: تجهيز بايثون وتثبيت مكتبة Gemini
+        run: pip install google-genai
 
-      # Runs a set of commands using the runners shell
-      - name: Run a multi-line script
+      - name: تشغيل اختبار الاتصال وتوليد أول ملف
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          echo Add other actions to build,
-          echo test, and deploy your project.
+          python -c "
+          import os
+          from datetime import datetime
+          from google import genai
+
+          client = genai.Client(api_key=os.environ['GEMINI_API_KEY'])
+          response = client.models.generate_content(
+              model='gemini-2.5-flash',
+              contents='أكّد نجاح الربط مع مشروع مِرساة في سطرين باللغة العربية، واذكر أول خطوة تقنية لبناء محلل المناقصات الهندسية والبيئية للخليج.'
+          )
+
+          with open('CONNECTION_OK.md', 'w', encoding='utf-8') as f:
+              f.write(f'# تقرير التحقق من الاتصال\n**الوقت (UTC):** {datetime.utcnow()}\n\n{response.text}\n')
+          "
+
+      - name: حفظ تقرير الاختبار في المستودع
+        run: |
+          git config --local user.email "bot@mersah.ai"
+          git config --local user.name "Mersah Setup Agent"
+          git add CONNECTION_OK.md
+          git commit -m "Test: Gemini API connection verified" || exit 0
+          git push
