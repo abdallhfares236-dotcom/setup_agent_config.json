@@ -1,0 +1,46 @@
+name: Test Gemini Connection
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: write
+
+jobs:
+  verify-gemini:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Gemini SDK
+        run: pip install google-genai
+
+      - name: Run Gemini test
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python -c "
+          import os
+          from datetime import datetime
+          from google import genai
+
+          client = genai.Client(api_key=os.environ['GEMINI_API_KEY'])
+          response = client.models.generate_content(
+              model='gemini-2.5-flash',
+              contents='أكّد نجاح الربط مع مشروع مِرساة في سطرين باللغة العربية، واذكر أول خطوة تقنية لبناء محلل المناقصات الهندسية والبيئية للخليج.'
+          )
+
+          with open('CONNECTION_OK.md', 'w', encoding='utf-8') as f:
+              f.write(f'# تقرير التحقق من الاتصال\n**الوقت (UTC):** {datetime.utcnow()}\n\n{response.text}\n')
+          "
+
+      - name: Push report
+        run: |
+          git config --local user.email "bot@mersah.ai"
+          git config --local user.name "Mersah Setup Agent"
+          git add CONNECTION_OK.md
+          git commit -m "Test: Gemini API connection verified" || exit 0
+          git push
